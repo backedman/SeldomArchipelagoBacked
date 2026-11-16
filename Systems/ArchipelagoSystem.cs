@@ -45,6 +45,7 @@ using SeldomDespArchipelago.UI;
 using ReLogic.Content.Sources;
 using Microsoft.Xna.Framework.Graphics;
 using Terraria.Audio;
+using Terraria.GameContent;
 using Archipelago.MultiClient.Net.Helpers;
 using Microsoft.Build.Evaluation;
 using System.IO;
@@ -131,7 +132,7 @@ namespace SeldomDespArchipelago.Systems
         }
         public bool Sent(string loc)
         {
-            if (session is null) return offline.Sent(loc);
+            if (session is null) return offline?.Sent(loc) ?? false;
             long id = session.session.Locations.GetLocationIdFromName(APWorldName, loc);
             return session.session.Locations.AllLocationsChecked.Contains(id);
         }
@@ -154,6 +155,30 @@ namespace SeldomDespArchipelago.Systems
             if (!slot.DepthRando) return 3;
             return ReceivedAmount("Progressive Depth");
         }
+        
+        public bool IsRandomizedComponentItem(int itemId)
+        {
+            if (ActiveSlot() is not SlotData slot || !slot.ComponentsRando || slot.ComponentIDs.IsDefaultOrEmpty)
+                return false;
+
+            return slot.ComponentIDs.Any(ids => ids.Contains(itemId));
+        }
+
+        public string GetComponentLocationName(int itemId)
+        {
+            string itemName = ContentSamples.ItemsByType.TryGetValue(itemId, out Item item)
+                ? item.Name
+                : null;
+
+            if (string.IsNullOrEmpty(itemName))
+                return null;
+
+            if (Mappings.Mappings.TryGetCategory(itemName, out string categoryName))
+                return categoryName + " Component";
+
+            return itemName + " Component";
+        }
+        
         public void QueueLocation(string loc)
         {
             if (ConnectionData.Status == ConnectStatus.Valid)
@@ -179,29 +204,16 @@ namespace SeldomDespArchipelago.Systems
         
         public void QueueLocationClient(int itemId)
         {
-            if (ItemID.Search.ContainsId(itemId))
+            string locationName = GetComponentLocationName(itemId);
+
+            if (!string.IsNullOrEmpty(locationName))
             {
-                string searchName = ItemID.Search.GetName(itemId);
-
-                // Check using cleaned name matching against alias map
-                if (GhostItemSystem.TryGetCategory(searchName, out string categoryName))
-                {
-                    string locationName = categoryName + " Component";
-                    Mod.Logger.Info($"[Archipelago] Queueing location check via category alias: '{locationName}' for Item ID {itemId} ('{searchName}')");
-                    QueueLocationClient(locationName);
-                    return;
-                }
-
-                if (!string.IsNullOrEmpty(searchName))
-                {
-                    string locationName = searchName + " Component";
-                    Mod.Logger.Info($"[Archipelago] Queueing location check: '{locationName}' for Item ID {itemId}");
-                    QueueLocationClient(locationName);
-                    return;
-                }
+                Mod.Logger.Info($"[Archipelago] Queueing location check: '{locationName}' for Item ID {itemId}");
+                QueueLocationClient(locationName);
+                return;
             }
 
-            Mod.Logger.Warn($"[Archipelago] Unable to queue location for Item ID {itemId}: No mapped name found in ItemID.Search.");
+            Mod.Logger.Warn($"[Archipelago] Unable to queue location for Item ID {itemId}: No item name found.");
         }
         # endregion
         static ConnectButton btn;
@@ -323,24 +335,6 @@ namespace SeldomDespArchipelago.Systems
                 offline = null;
             }
 
-
-            
-            GhostItemSystem.ClearIDs();
-
-            if (ActiveSlot() is SlotData slot && !slot.ComponentIDs.IsDefaultOrEmpty)
-            {
-                GhostItemSystem.SetGhostItems(slot.ComponentIDs);
-                ModContent.GetInstance<SeldomArchipelago>().Logger.Info(
-                    $"[Archipelago] Successfully set ghost items: {GhostItemSystem.GhostItemIDs.Count} item IDs registered."
-                );
-            }
-            else
-            {
-                ModContent.GetInstance<SeldomArchipelago>().Logger.Warn(
-                    "[Archipelago] Warning: ActiveSlot() was null or ComponentIDs was uninitialized/empty!"
-                );
-            }
-
             List<int> tempConsumedIds = new();
 
             foreach (long locationId in session.session.Locations.AllLocationsChecked)
@@ -351,7 +345,7 @@ namespace SeldomDespArchipelago.Systems
                     string baseItemName = itemName[..^" Component".Length];
                     
                     // Single helper resolves aliases or exact item names
-                    List<int> resolved = GhostItemSystem.ResolveItemIds(baseItemName);
+                    List<int> resolved = Mappings.Mappings.ResolveItemIds(baseItemName);
                     if (resolved.Count > 0)
                     {
                         tempConsumedIds.AddRange(resolved);
@@ -361,11 +355,6 @@ namespace SeldomDespArchipelago.Systems
                         Mod.Logger.Warn($"[Archipelago] Could not resolve item ID for component location: {itemName} (Base: {baseItemName})");
                     }
                 }
-            }
-
-            if (tempConsumedIds.Count > 0)
-            {
-                GhostItemSystem.SetConsumedItems(tempConsumedIds);
             }
 
             // Refresh suspended flags

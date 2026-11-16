@@ -97,7 +97,7 @@ namespace SeldomDespArchipelago.Systems.Data
 
                 foreach (string component in componentNames)
                 {
-                    List<int> resolvedIds = GhostItemSystem.ResolveItemIds(component);
+                    List<int> resolvedIds = Mappings.Mappings.ResolveItemIds(component);
 
                     if (resolvedIds.Count > 0)
                     {
