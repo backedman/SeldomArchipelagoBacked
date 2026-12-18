@@ -15,7 +15,7 @@ Alternatively, you can download the `SeldomDespArchipelago.tmod` file in the cor
 ## Connecting to a Game
 1. Launch tModLoader, navigate to Workshop > Manage Mods, and check to see if Archipelago Randomizer (BETA) is properly installed.
 2. Configure the server address, port, slot/player name, password as necessary, and the rest to your liking.
-3. Launch a world (creating a new one is recommended). If the chat displays "Archipelago is Active," you are connected successfully!
+3. Press the AP icon in the main menu to connect, or type `/apconnect` once connected to a world.
 ## Downpatching Content Mods
 Sometimes content mods receive updates that impact randomizer logic overnight and are thus no longer compatible with a multiworld. If this happens in the midst of a playthrough, you will need to downpatch.
 ### Via modpack
@@ -45,11 +45,14 @@ For in-depth information on what each feature does, scroll down to the **Feature
 - Compatibility with latest version of Fargo Souls (1.7.3.9)
   - Includes new Fargo-themed goals
 - NPC randomization (Vanilla Town NPCs only, no pets)
+- Depth randomization
 - Wall of Flesh + Princess goals
   - Additional configuration for randomizing checks after the set goal
 - Additional achievement classifications
 - Shimmer logic toggle
+- Fishing logic toggle
 - Health logic
+- Item & Location Groups
 - YAML-less UT Support
 - Spoiler log compression
 - Advanced configuration for manual flag activation (building off of Hardmode Starter)
@@ -114,6 +117,19 @@ A real NPC will only move in if the corresponding item is received (you need the
 Both the real Truffle and the ghost Truffle will only spawn in a glowing mushroom field.
 
 Incompatible with the getfixedboi option.
+## Depth Randomization
+Depth Randomization is a setting you can enable in your `.yaml` prior to generating a multiworld.
+If enabled:
+- On worldstart, you will be blocked from traversing below the surface by the Depth Guardian.
+- Three `Progressive Depth` items are added into the multiworld. Each successive one allows you to access the Underground, Caverns, and Underworld respectively.
+- The achievements `Into Orbit`, `It's Getting Hot in Here`, and `Rock Bottom` are made into locations.
+### Notes
+Since the multiworld cannot account for random world generation placing certain structures at different depths, additional toggles are provided to alter what's considered for logic.
+- By default, logic assumes that all features can be accessed at their highest possible depth. (i.e. only Underground required for Aether biome)
+- `gen_safety`: Logic assumes that all features can only be accessed at their lowest possible depth. (i.e. Caverns required for Aether biome)
+- `gen_safety_small`: Accounts for small world scaling. (i.e. Crimson Hearts require Caverns to access as they can generate below the Underground)
+
+If you're carrying a depth meter in game, you may notice that when guarding the Caverns layer, the Depth Guardian will appear slightly above where the Caverns layer actually begins. This is because the depth meter misrepresents where the caverns actually begin.
 ## New goals
 These are additional goals you can enable in your `.yaml` prior to generating a multiworld.
 - Wall of Flesh
@@ -148,6 +164,11 @@ Sequence breaks involving shimmer transmutations can now be disabled or enabled 
 If disabled, all transmutations or decrafting using Shimmer are disregarded in logic.
 ### Notes
 This option only covers optional transmutations via Shimmer. The player may still be expected to utilize the Shimmer when mandatory, i.e. transmuting a sparkle slime balloon into the diva slime.
+## Fishing Logic Toggle
+Sequence breaks involving fishing or crates can now be disabled or enabled in the `.yaml`.
+If disabled, item paths involving fishing are disregarded in logic.
+### Notes
+An exception is made for bosses and enemies that can be procured via fishing, such as Duke Fishron and Dreadnautilus.
 ## Health Logic
 The randomizer considers a maximum health requirement for each boss, invasion, and event, requiring access to prior health upgrades depending on their intended stage of progression in vanilla.
 ### Notes
@@ -157,6 +178,17 @@ The randomizer considers a maximum health requirement for each boss, invasion, a
 - Currently, each boss's health requirement cannot be fine-tuned. However, there is an additional handicap setting that allows you to decrease how many different types of max HP upgrades are needed for each boss.
   - For example, with Calamity enabled, setting the handicap to -2 would remove both the Sanguine Tangerine and Life Fruit requirement for Plantera, while Yharon would only require Life Crystals, Fruits, and one Calamity health upgrade (chosen between Sanguine Tangerine, Miracle Fruit, or Tainted Cloudberry)
 - If this option is enabled, UT will show a boss/event as glitched logic if they could otherwise be fought barring the health requirement.
+## Item & Location Groups
+Item/Location groups have been added for convenience.
+### Item Groups
+- Flags: All boss-flags (e.g. Hardmode, Post-Eye of Cthulhu)
+- NPCs: All randomized NPCs
+- Rewards: All filler reward items
+
+### Location Groups
+- Bosses and Events: All bosses, invasions, and events (e.g. Wall of Flesh, Old One's Army Tier 1)
+- NPCs: All NPC checks
+- Achievements: All achievements
 ## YAML-less UT Support
 No YAML is required to connect the Universal Tracker to a Terraria Beta slot.
 ## Spoiler log compression
@@ -177,10 +209,12 @@ Provides the ability to toggle the color and visibility of AP messages unrelated
 ## Desperandos
 - Calamity compatibility (2.2.0 - Present)
 - NPC Randomization
+- Depth Randomization
 - WoF + Princess goals
 - 'Shuffle Up To' config
 - Achievement classifications
-- Shimmer + Health logic
+- Shimmer + Fishing + Health logic
+- Item & Location Groups
 - Manual Flag configuration
 - AP Chat configuration
 ## @zuils

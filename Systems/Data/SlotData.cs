@@ -13,6 +13,7 @@ using System.IO;
 using System.Configuration;
 using Terraria;
 using System.ComponentModel;
+using System.Text;
 
 namespace SeldomDespArchipelago.Systems.Data
 {
@@ -87,7 +88,7 @@ namespace SeldomDespArchipelago.Systems.Data
                 }
                 else  // TODO: Have better backup plan
                 {
-                    ModContent.GetInstance<ArchipelagoSystem>().Mod.Logger.Info("Failed to properly initialize " + nameof(ItemsByNPC));
+                    throw new Exception("Failed to properly initialize " + nameof(ItemsByNPC) + ". Please reconnect.");
                 }
             }
 
@@ -212,61 +213,77 @@ namespace SeldomDespArchipelago.Systems.Data
 
         public static SlotData? ReadSlotData(BinaryReader reader)
         {
-            try
+            int slot = reader.ReadInt32();
+            string name = reader.ReadString();
+            string seed = reader.ReadString();
+            ImmutableArray<string> goals = reader.ReadString().Split(';').ToImmutableArray();
+            bool deathlink = reader.ReadBoolean();
+            bool npcRando = reader.ReadBoolean();
+            ImmutableHashSet<int> randomizedNPCs = (from i in reader.ReadString().Split(';') select int.Parse(i)).ToImmutableHashSet();
+            int[] itemsByNPCKeys = [];
+            int[] itemsByNPCValues = [];
+            string keyString = reader.ReadString();
+            string valueString = reader.ReadString();
+            if (!string.IsNullOrEmpty(keyString))
             {
-                int slot = reader.ReadInt32();
-                string name = reader.ReadString();
-                string seed = reader.ReadString();
-                ImmutableArray<string> goals = reader.ReadString().Split(';').ToImmutableArray();
-                bool deathlink = reader.ReadBoolean();
-                bool npcRando = reader.ReadBoolean();
-                ImmutableHashSet<int> randomizedNPCs = (from i in reader.ReadString().Split(';') select int.Parse(i)).ToImmutableHashSet();
-                var itemsByNPCKeys = from i in reader.ReadString().Split(';') select int.Parse(i);
-                var itemsByNPCValues = from i in reader.ReadString().Split(';') select int.Parse(i);
-                bool depthRando = reader.ReadBoolean();
-                bool componentsRando = reader.ReadBoolean();
-                
-                ImmutableArray<ImmutableArray<int>> componentIDs = default;
-                if (componentsRando)
-                {
-                    int count = reader.ReadInt32();
-                    var builder = ImmutableArray.CreateBuilder<ImmutableArray<int>>(count);
-                    for (int i = 0; i < count; i++)
-                    {
-                        string line = reader.ReadString();
-                        var inner = string.IsNullOrEmpty(line) 
-                            ? ImmutableArray<int>.Empty 
-                            : line.Split(',').Select(int.Parse).ToImmutableArray();
-                        builder.Add(inner);
-                    }
-                    componentIDs = builder.ToImmutable();
-                }
+                itemsByNPCKeys = (from i in keyString.Split(';') select int.Parse(i)).ToArray();
+                itemsByNPCValues = (from i in valueString.Split(';') select int.Parse(i)).ToArray();
+            }
 
-                bool calamity = reader.ReadBoolean();
-                bool fargo = reader.ReadBoolean();
-                
-                return new SlotData
-                {
-                    Slot = slot,
-                    Name = name,
-                    Seed = seed,
-                    Goals = goals,
-                    Deathlink = deathlink,
-                    NpcRando = npcRando,
-                    RandomizedNPCs = randomizedNPCs,
-                    ItemsByNPC = itemsByNPCKeys.Zip(itemsByNPCValues, (k, v) => KeyValuePair.Create(k, v)).ToImmutableDictionary(),
-                    DepthRando = depthRando,
-                    ComponentsRando = componentsRando,
-                    ComponentIDs = componentIDs,
-                    Calamity = calamity,
-                    Fargo = fargo,
-                };
-            }
-            catch (Exception e)
+            bool depthRando = reader.ReadBoolean();
+            bool componentsRando = reader.ReadBoolean();
+
+            ImmutableArray<ImmutableArray<int>> componentIDs = default;
+            if (componentsRando)
             {
-                ModContent.GetInstance<SeldomArchipelago>().Logger.Info($"Failed to receive slotdata: {e}");
-                return null;
+                int count = reader.ReadInt32();
+                var builder = ImmutableArray.CreateBuilder<ImmutableArray<int>>(count);
+                for (int i = 0; i < count; i++)
+                {
+                    string line = reader.ReadString();
+                    var inner = string.IsNullOrEmpty(line)
+                        ? ImmutableArray<int>.Empty
+                        : line.Split(',').Select(int.Parse).ToImmutableArray();
+                    builder.Add(inner);
+                }
+                componentIDs = builder.ToImmutable();
             }
+
+            bool calamity = reader.ReadBoolean();
+            bool fargo = reader.ReadBoolean();
+
+            return new SlotData
+            {
+                Slot = slot,
+                Name = name,
+                Seed = seed,
+                Goals = goals,
+                Deathlink = deathlink,
+                NpcRando = npcRando,
+                RandomizedNPCs = randomizedNPCs,
+                ItemsByNPC = itemsByNPCKeys.Zip(itemsByNPCValues, (k, v) => KeyValuePair.Create(k, v)).ToImmutableDictionary(),
+                DepthRando = depthRando,
+                ComponentsRando = componentsRando,
+                ComponentIDs = componentIDs,
+                Calamity = calamity,
+                Fargo = fargo,
+            };
+        }
+
+        public override string ToString()
+        {
+            string EnabledOrDisabled(bool b) => b ? "enabled" : "disabled";
+            return
+            $"SLOT {Slot}, NAME {Name}, SEED {Seed}\n" +
+            $"GOALS: {string.Join("; ", Goals)}\n" +
+            $"Deathlink is {EnabledOrDisabled(Deathlink)}\n" +
+            $"NPC rando is {EnabledOrDisabled(NpcRando)}\n" +
+            $"Randomized NPCs: {string.Join("; ", from id in RandomizedNPCs select npcIDtoName[id])}\n" +
+            $"NPC to NPC placements: {string.Join("; ", from pair in ItemsByNPC select $"{npcIDtoName[pair.Key]} to {npcIDtoName[pair.Value]}")}\n" +
+            $"Depth rando is {EnabledOrDisabled(DepthRando)}\n" +
+            $"Components rando is {EnabledOrDisabled(ComponentsRando)}\n" +
+            $"Calamity is {EnabledOrDisabled(Calamity)}\n" +
+            $"Fargo is {EnabledOrDisabled(Fargo)}";
         }
     }
 }

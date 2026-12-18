@@ -123,8 +123,8 @@ namespace SeldomDespArchipelago.Systems
         {
             if (!ConnectionData.SafeStatus)
             {
-                Mod.Logger.Info($"Slot Data was accessed mid {(ConnectionData.Status == ConnectStatus.Disconnecting ? "dis" : "")}connection.");
-                return null;
+                Mod.Logger.Info($"Slot Data was accessed mid {(ConnectionData.Status == ConnectStatus.Disconnecting ? "dis" : "")}connection. Offline is {(offline is not null ? "not " : "")}null.");
+                return offline?.slotData;
             }
             if (Main.netMode == NetmodeID.MultiplayerClient) return clientSlot;
             if (ConnectionData.Status == ConnectStatus.Valid) return session.slotData;
@@ -269,6 +269,7 @@ namespace SeldomDespArchipelago.Systems
             }
             session.ConnectionClosed += (_, _) => DisconnectSession();
             Chat("Connection successful!");
+            if (Main.netMode == NetmodeID.Server) NetMessage.SendData(MessageID.WorldData);
         }
         public void DisconnectSession()
         {
@@ -324,6 +325,7 @@ namespace SeldomDespArchipelago.Systems
                 offline = tag.Get<OfflineCache>("ApOfflineCache");
             }
         }
+        public void PostWorldLoad(Task _) => PostWorldLoad();
         public override void PostWorldLoad()
         {
             if (session is null) return;
@@ -378,12 +380,36 @@ namespace SeldomDespArchipelago.Systems
         public override void NetSend(BinaryWriter writer)
         {
             var s = ActiveSlot();
-            if (s is not SlotData slot) return;
+            if (s is not SlotData slot)
+            {
+                Mod.Logger.Info($"NetSend: SLOT NOT SENT");
+                writer.Write(false);
+                return;
+            }
+            writer.Write(true);
             slot.Write(writer);
+            Mod.Logger.Info($"NetSend: SENT SLOT:\n{slot}");
         }
         public override void NetReceive(BinaryReader reader)
         {
-            clientSlot = SlotData.ReadSlotData(reader);
+            bool slotReceived = reader.ReadBoolean();
+            if (!slotReceived)
+            {
+                Mod.Logger.Info($"NetReceive: SLOT NOT RECEIVED");
+                return;
+            }
+            try
+            {
+                clientSlot = SlotData.ReadSlotData(reader);
+            }
+            catch (Exception e)
+            {
+                Chat("An error occured while parsing slot data. Please exit the game and contact the developer.", Color.Red);
+                Mod.Logger.Info(e);
+                ModContent.GetInstance<SeldomArchipelago>().Logger.Info($"Failed to receive slotdata: {e}");
+                return;
+            }
+            Mod.Logger.Info($"NetReceive: RECEIVED SLOT:\n{clientSlot}");
         }
 
         public static string[] flags =
@@ -781,6 +807,14 @@ namespace SeldomDespArchipelago.Systems
             unqueue.Reverse();
             foreach (var i in unqueue) session.locationQueue.RemoveAt(i);
 
+            // Re-collect items in case a pre-existing session joins a new world
+            if (world.collectedItems < session.currentItem)
+            {
+                List<string> collectedItems = (from item in session.session.Items.AllItemsReceived select item.ItemName).ToList();
+                while (world.collectedItems < session.currentItem)
+                    Collect(collectedItems[world.collectedItems++]);
+            }
+
             while (session.session.Items.Any())
             {
                 var itemName = session.session.Items.DequeueItem().ItemName;
@@ -924,7 +958,7 @@ namespace SeldomDespArchipelago.Systems
 
             if (world is not null) info.Add($@"WORLD INFORMATION
             You have collected {world.collectedItems} items
-            You have received the following rewards: {string.Join("; ", world.collectedItems)}
+            You have received the following rewards: {string.Join("; ", world.receivedRewards)}
             The following flags are suspended: {string.Join("; ", world.suspendedFlags)}
             The following items have been cheated in via /apcollect: {string.Join("; ", world.cheatedItems)}
             The following ghosts are awaiting spawn: {string.Join("; ", from id in world.ghostNPCqueue select npcIDtoName[id])}
