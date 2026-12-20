@@ -15,9 +15,9 @@ namespace SeldomDespArchipelago.Mappings
         protected override Dictionary<string, int[]> ItemIdMaps =>
             new()
             {
+                // Calamity mappings
                 { "Living Shard", new int[] { ModContent.ItemType<LivingShard>() } },
 
-                // Calamity mappings
             };
     }
 }

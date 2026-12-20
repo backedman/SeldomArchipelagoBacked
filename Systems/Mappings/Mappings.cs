@@ -12,10 +12,6 @@ namespace SeldomDespArchipelago.Mappings
     public abstract class Mappings
     {
         protected abstract Dictionary<string, int[]> ItemIdMaps { get; }
-
-        // Null means this mapping does not require another mod.
-        protected virtual string RequiredMod => null;
-
         private Dictionary<string, string> ItemToCategoryMap;
 
         protected Mappings()
@@ -23,6 +19,7 @@ namespace SeldomDespArchipelago.Mappings
             BuildReverseAliasMap();
         }
 
+        //list of relevant mapping subclasses (mappings for the loaded mods)
         private static Mappings[] allMappings;
 
         private static Mappings[] AllMappings
@@ -57,6 +54,7 @@ namespace SeldomDespArchipelago.Mappings
             return new string(name.Trim().Where(char.IsLetterOrDigit).ToArray());
         }
 
+        // (terraria) item name -> (archipelago) item/item category name
         private void BuildReverseAliasMap()
         {
             ItemToCategoryMap = new Dictionary<string, string>(
@@ -91,6 +89,7 @@ namespace SeldomDespArchipelago.Mappings
             return false;
         }
 
+        // Resolves a component or category name to a list of Terraria item IDs.
         public static List<int> ResolveItemIds(string componentOrCategory)
         {
             var ids = new HashSet<int>();
@@ -101,6 +100,8 @@ namespace SeldomDespArchipelago.Mappings
             return ids.ToList();
         }
 
+
+        // component or category name item resolution helper method
         private List<int> ResolveLocalItemIds(string componentOrCategory)
         {
             string cleanedInput = CleanItemName(componentOrCategory);

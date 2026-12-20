@@ -30,9 +30,9 @@ namespace SeldomDespArchipelago.Items
 
         public override void SetDefaults(Item item)
         {
-            // Only randomized component items need this.
-            var archipelagoSystem = ModContent.GetInstance<ArchipelagoSystem>();
+            var archipelagoSystem = ModContent.GetInstance<ArchipelagoSystem();
 
+            // if item is a component with no use style, give it one to allow location sending
             if (archipelagoSystem.IsRandomizedComponentItem(item.type))
             {
                 if (item.useStyle == ItemUseStyleID.None)
@@ -59,13 +59,15 @@ namespace SeldomDespArchipelago.Items
 
             if (archipelagoSystem.IsRandomizedComponentItem(item.type))
             {
+                // Attempt to queue a location check for the component.
                 player.GetModPlayer<ArchipelagoPlayer>()
-                    .TryQueueComponentCheck(item, true);
+                    .TryQueueComponentCheck(item);
             }
 
             return null;
         }
 
+        // Draw archipelago indicator on unsent component items in inventory
         public override void PostDrawInInventory(
             Item item,
             SpriteBatch spriteBatch,
@@ -114,6 +116,7 @@ namespace SeldomDespArchipelago.Items
                 0f);
         }
 
+        // Add tooltip for unsent component items in inventory
         public override void ModifyTooltips(Item item, List<TooltipLine> tooltips)
         {
             if (item == null || item.IsAir)

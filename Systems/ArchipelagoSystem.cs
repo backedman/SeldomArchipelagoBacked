@@ -109,7 +109,6 @@ namespace SeldomDespArchipelago.Systems
             public static (string, Color) StatusText => statusText;
         }
         public WorldState world = new();
-        private readonly HashSet<long> clientCheckedLocationIds = new();
         OfflineCache offline = null;
         SessionState session = null;
         SlotData? clientSlot = null;
@@ -406,7 +405,7 @@ namespace SeldomDespArchipelago.Systems
             var s = ActiveSlot();
             if (s is not SlotData slot)
             {
-                Mod.Logger.Info("NetSend: SLOT NOT SENT");
+                Mod.Logger.Info($"NetSend: SLOT NOT SENT");
                 writer.Write(false);
                 return;
             }
@@ -427,7 +426,7 @@ namespace SeldomDespArchipelago.Systems
             bool slotReceived = reader.ReadBoolean();
             if (!slotReceived)
             {
-                Mod.Logger.Info("NetReceive: SLOT NOT RECEIVED");
+                Mod.Logger.Info($"NetReceive: SLOT NOT RECEIVED");
                 return;
             }
             try
@@ -438,6 +437,7 @@ namespace SeldomDespArchipelago.Systems
             {
                 Chat("An error occured while parsing slot data. Please exit the game and contact the developer.", Color.Red);
                 Mod.Logger.Info(e);
+                ModContent.GetInstance<SeldomArchipelago>().Logger.Info($"Failed to receive slotdata: {e}");
                 return;
             }
 

@@ -80,19 +80,10 @@ namespace SeldomDespArchipelago.Players
             ArchipelagoSystem.Chat(archipelagoSystem.TextStatus(), Player.whoAmI);
         }
 
-        public override void PostUpdate()
-        {
-            if (!inWorld || Main.netMode == NetmodeID.Server || Main.gameMenu)
-                return;
 
-        }
-
-        public void TryQueueComponentCheck(Item item, bool showNotification)
+        // Attempt to queue a location check for the given component item. Does nothing if item is not a component or has already been sent.
+        public void TryQueueComponentCheck(Item item)
         {
-            Mod.Logger.Info(
-                $"[AP Check] TryQueueComponentCheck called. " +
-                $"Item: {(item == null ? "null" : item.Name)}, " +
-                $"ShowNotification: {showNotification}");
 
             if (!inWorld || item == null || item.IsAir)
             {
@@ -111,11 +102,9 @@ namespace SeldomDespArchipelago.Players
 
             if (archipelagoSystem.Sent(locationName) || HasSentLocation(locationName))
             {
-                queuedComponentChecks.Add(locationName);
+                queuedComponentChecks.Remove(locationName);
                 return;
             }
-
-
 
             if (queuedComponentChecks.Contains(locationName))
             {
@@ -156,7 +145,6 @@ namespace SeldomDespArchipelago.Players
             }
 
             tag["apachievements"] = serAchievements;
-            tag["apsentLocations"] = sentLocations;
             tag["apreceivedRewards"] = receivedRewards;
         }
 
@@ -166,7 +154,6 @@ namespace SeldomDespArchipelago.Players
 
             achievements = tag.ContainsKey("apachievements") ? tag.Get<TagCompound>("apachievements") : new();
             receivedRewards = tag.ContainsKey("apreceivedRewards") ? tag.Get<List<int>>("apreceivedRewards") : new();
-            //sentLocations = tag.ContainsKey("apsentLocations") ? tag.Get<List<string>>("apsentLocations") : new();
         }
 
         public override void Kill(double damage, int hitDirection, bool pvp, PlayerDeathReason damageSource)
@@ -194,6 +181,7 @@ namespace SeldomDespArchipelago.Players
 
         public void SentLocation(string location)
         {
+            queuedComponentChecks.Remove(location); // dequeue on server confirmation
             if (!string.IsNullOrEmpty(location) && !sentLocations.Contains(location))
                 sentLocations.Add(location);
         }

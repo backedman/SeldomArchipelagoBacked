@@ -22,21 +22,21 @@ namespace SeldomDespArchipelago.Systems.Data
     /// </summary>
     public readonly struct SlotData : TagSerializable
     {
-        public int Slot { get; init; }
-        public string Name { get; init; }
-        public string Seed { get; init; }
-        public ImmutableArray<string> Goals { get; init; }
-        public bool Deathlink { get; init; }
-        public bool NpcRando { get; init; }
-        public ImmutableHashSet<int> RandomizedNPCs { get; init; }
+        public int Slot {get; init; }
+        public string Name {get; init; }
+        public string Seed {get; init; }
+        public ImmutableArray<string> Goals {get; init; }
+        public bool Deathlink {get; init;}
+        public bool NpcRando {get; init; }
+        public ImmutableHashSet<int> RandomizedNPCs {get; init; }
         // Dict of loc npc ids to item npc ids, if a player's npc item happens to be placed in one of their npc locations.
         // If this is the case, we can transform the ghost/bound npc into the item npc as soon as it is activated, for both expediency and cuteness.
-        public ImmutableDictionary<int, int> ItemsByNPC { get; init; }
-        public ImmutableArray<ImmutableArray<int>> ComponentIDs { get; init; }
-        public bool DepthRando { get; init; }
-        public bool ComponentsRando { get; init; }
-        public bool Calamity { get; init; }
-        public bool Fargo { get; init; }
+        public ImmutableDictionary<int, int> ItemsByNPC {get; init; }
+        public ImmutableArray<ImmutableArray<int>> ComponentIDs {get; init; }
+        public bool DepthRando {get; init; }
+        public bool ComponentsRando {get; init; }
+        public bool Calamity {get; init; }
+        public bool Fargo {get; init; }
         public SlotData() {}
         public SlotData(ArchipelagoSession session, LoginSuccessful login)
         {
@@ -133,8 +133,8 @@ namespace SeldomDespArchipelago.Systems.Data
             if (NpcRando)
             {
                 tag[nameof(RandomizedNPCs)] = RandomizedNPCs.ToList();
-                tag[nameof(ItemsByNPC) + "Keys"] = ItemsByNPC.Keys.ToList();
-                tag[nameof(ItemsByNPC) + "Values"] = ItemsByNPC.Values.ToList();
+                tag[nameof(ItemsByNPC)+"Keys"] = ItemsByNPC.Keys.ToList();
+                tag[nameof(ItemsByNPC)+"Values"] = ItemsByNPC.Values.ToList();
             }
             if (ComponentsRando)
             {
@@ -151,8 +151,8 @@ namespace SeldomDespArchipelago.Systems.Data
         public static readonly Func<TagCompound, SlotData> DESERIALIZER = (tag) =>
         {
             bool npcRando = tag.GetBool(nameof(NpcRando));
-            var npcs = npcRando ? tag.Get<List<int>>(nameof(ItemsByNPC) + "Keys") : null;
-            var items = npcRando ? tag.Get<List<int>>(nameof(ItemsByNPC) + "Values") : null;
+            var npcs = npcRando ? tag.Get<List<int>>(nameof(ItemsByNPC)+"Keys") : null;
+            var items = npcRando ? tag.Get<List<int>>(nameof(ItemsByNPC)+"Values") : null;
             
             bool componentsRando = tag.GetBool(nameof(ComponentsRando));
             var compTags = componentsRando ? tag.GetList<TagCompound>(nameof(ComponentIDs)) : null;
@@ -177,7 +177,7 @@ namespace SeldomDespArchipelago.Systems.Data
                 Deathlink = tag.GetBool(nameof(Deathlink)),
                 NpcRando = npcRando,
                 RandomizedNPCs = npcRando ? tag.GetList<int>(nameof(RandomizedNPCs)).ToImmutableHashSet() : null,
-                ItemsByNPC = npcRando ? npcs.Zip(items, (k, v) => new { Key = k, Value = v }).ToImmutableDictionary(x => x.Key, x => x.Value) : null,
+                ItemsByNPC = npcRando ? npcs.Zip(items, (k, v) => new { Key = k, Value = v}).ToImmutableDictionary(x => x.Key, x => x.Value) : null,
                 DepthRando = tag.GetBool(nameof(DepthRando)),
                 ComponentsRando = componentsRando,
                 ComponentIDs = componentIDs,
