@@ -1023,6 +1023,7 @@ namespace SeldomDespArchipelago
                 if (player.active && !player.dead) player.Hurt(PlayerDeathReason.ByCustomReason(NetworkText.FromLiteral(message)), 999999, 1);
             }
             else if (message == "YouGotAnItem") Main.LocalPlayer.GetModPlayer<ArchipelagoPlayer>().ReceivedReward(reader.ReadInt32());
+            else if (message == "YouSentALocation") Main.LocalPlayer.GetModPlayer<ArchipelagoPlayer>().SentLocation(reader.ReadString());
             else if (message == "RecievedRewardsForSetupShop")
             {
                 var rewards = archipelagoSystem.ReceivedRewards();

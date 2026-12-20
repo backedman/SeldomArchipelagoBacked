@@ -38,8 +38,8 @@ namespace SeldomDespArchipelago.Items
                 if (item.useStyle == ItemUseStyleID.None)
                 {
                     item.useStyle = ItemUseStyleID.HoldUp;
-                    item.useTime = 120;
-                    item.useAnimation = 120;
+                    item.useTime = 60;
+                    item.useAnimation = 60;
                     item.autoReuse = false;
                 }
             }
@@ -86,7 +86,9 @@ namespace SeldomDespArchipelago.Items
 
             string locationName = archipelagoSystem.GetComponentLocationName(item.type);
 
-            if (string.IsNullOrEmpty(locationName) || archipelagoSystem.Sent(locationName))
+            if (string.IsNullOrEmpty(locationName) ||
+                archipelagoSystem.Sent(locationName) ||
+                Main.LocalPlayer.GetModPlayer<ArchipelagoPlayer>().HasSentLocation(locationName))
                 return;
 
             Texture2D texture = indicatorTexture.Value;
@@ -124,7 +126,9 @@ namespace SeldomDespArchipelago.Items
 
             string locationName = archipelagoSystem.GetComponentLocationName(item.type);
 
-            if (string.IsNullOrEmpty(locationName) || archipelagoSystem.Sent(locationName))
+            if (string.IsNullOrEmpty(locationName) ||
+                archipelagoSystem.Sent(locationName) ||
+                Main.LocalPlayer.GetModPlayer<ArchipelagoPlayer>().HasSentLocation(locationName))
                 return;
 
             tooltips.Add(new TooltipLine(Mod, "ArchipelagoCheck", "[Archipelago] This item is a location check. Use it to send the check to the Archipelago server.")

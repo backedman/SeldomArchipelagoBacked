@@ -109,6 +109,7 @@ namespace SeldomDespArchipelago.Systems
             public static (string, Color) StatusText => statusText;
         }
         public WorldState world = new();
+        private readonly HashSet<long> clientCheckedLocationIds = new();
         OfflineCache offline = null;
         SessionState session = null;
         SlotData? clientSlot = null;
@@ -132,6 +133,16 @@ namespace SeldomDespArchipelago.Systems
         }
         public bool Sent(string loc)
         {
+            Mod.Logger.Info("Trying to send " + loc);
+            if (string.IsNullOrEmpty(loc)) return false;
+
+            // Multiplayer check verification
+            if (Main.netMode == NetmodeID.MultiplayerClient)
+            {
+                return Main.LocalPlayer != null &&
+                       Main.LocalPlayer.GetModPlayer<ArchipelagoPlayer>().HasSentLocation(loc);
+            }
+
             if (session is null) return offline?.Sent(loc) ?? false;
             long id = session.session.Locations.GetLocationIdFromName(APWorldName, loc);
             return session.session.Locations.AllLocationsChecked.Contains(id);
@@ -189,6 +200,14 @@ namespace SeldomDespArchipelago.Systems
             {
                 offline.QueueLocation(loc);
             }
+
+            if (Main.netMode == NetmodeID.Server)
+            {
+                var packet = Mod.GetPacket();
+                packet.Write("YouSentALocation");
+                packet.Write(loc);
+                packet.Send(-1); // broadcast to all clients
+            }
         }
         public void QueueLocationClient(string loc)
         {
@@ -198,6 +217,10 @@ namespace SeldomDespArchipelago.Systems
                 packet.Write(loc);
                 packet.Send();
                 return;
+            }
+            else if (Main.LocalPlayer?.active == true)
+            {
+                Main.LocalPlayer.GetModPlayer<ArchipelagoPlayer>().SentLocation(loc);
             }
             QueueLocation(loc);
         }
@@ -382,20 +405,28 @@ namespace SeldomDespArchipelago.Systems
             var s = ActiveSlot();
             if (s is not SlotData slot)
             {
-                Mod.Logger.Info($"NetSend: SLOT NOT SENT");
+                Mod.Logger.Info("NetSend: SLOT NOT SENT");
                 writer.Write(false);
                 return;
             }
             writer.Write(true);
             slot.Write(writer);
+
+            // Send authoritative checked locations (session if connected, else offline)
+            var checkedLocs = GetSentLocationsForSync();
+            writer.Write(checkedLocs.Count);
+            foreach (string loc in checkedLocs)
+                writer.Write(loc);
+
             Mod.Logger.Info($"NetSend: SENT SLOT:\n{slot}");
         }
+
         public override void NetReceive(BinaryReader reader)
         {
             bool slotReceived = reader.ReadBoolean();
             if (!slotReceived)
             {
-                Mod.Logger.Info($"NetReceive: SLOT NOT RECEIVED");
+                Mod.Logger.Info("NetReceive: SLOT NOT RECEIVED");
                 return;
             }
             try
@@ -406,12 +437,31 @@ namespace SeldomDespArchipelago.Systems
             {
                 Chat("An error occured while parsing slot data. Please exit the game and contact the developer.", Color.Red);
                 Mod.Logger.Info(e);
-                ModContent.GetInstance<SeldomArchipelago>().Logger.Info($"Failed to receive slotdata: {e}");
                 return;
             }
+
+            int count = reader.ReadInt32();
+            var synced = new List<string>(count);
+            for (int i = 0; i < count; i++)
+                synced.Add(reader.ReadString());
+
+            if (Main.LocalPlayer != null)
+                Main.LocalPlayer.GetModPlayer<ArchipelagoPlayer>().ReplaceSentLocations(synced);
+
             Mod.Logger.Info($"NetReceive: RECEIVED SLOT:\n{clientSlot}");
         }
 
+        private List<string> GetSentLocationsForSync()
+        {
+            if (ConnectionData.Status == ConnectStatus.Valid && session?.session?.Locations != null)
+            {
+                return session.session.Locations.AllLocationsChecked
+                    .Select(id => session.session.Locations.GetLocationNameFromId(id))
+                    .Where(name => !string.IsNullOrEmpty(name))
+                    .ToList();
+            }
+            return offline?.locationBacklog?.ToList() ?? new List<string>();
+        }
         public static string[] flags =
         [
             "Post-King Slime", "Post-Eye of Cthulhu", "Post-Evil Boss", "Post-Old One's Army Tier 1",
