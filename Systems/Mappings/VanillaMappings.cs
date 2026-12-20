@@ -9,6 +9,7 @@ namespace SeldomDespArchipelago.Mappings
             new()
             {
                 { "Evil Sword", new int[] { ItemID.LightsBane, ItemID.BloodButcherer } },
+                { "Bee Keeper", new int[] {ItemID.BeeKeeper} },
                 { "Night's Edge", new int[] { ItemID.NightsEdge } },
                 { "Fiery Greatsword", new int[] { ItemID.FieryGreatsword } },
                 { "Muramasa", new int[] { ItemID.Muramasa } },

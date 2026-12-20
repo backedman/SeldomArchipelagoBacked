@@ -185,9 +185,9 @@ namespace SeldomDespArchipelago.Systems
                 return null;
 
             if (Mappings.Mappings.TryGetCategory(itemName, out string categoryName))
-                return categoryName + " Component";
+                return categoryName + " [Component]";
 
-            return itemName + " Component";
+            return itemName + " [Component]";
         }
         
         public void QueueLocation(string loc)
@@ -362,14 +362,15 @@ namespace SeldomDespArchipelago.Systems
 
             List<int> tempConsumedIds = new();
 
+            // resolve terraria itemIds for component locations
             foreach (long locationId in session.session.Locations.AllLocationsChecked)
             {
                 string itemName = session.session.Locations.GetLocationNameFromId(locationId);
-                if (!string.IsNullOrEmpty(itemName) && itemName.EndsWith(" Component"))
+                if (!string.IsNullOrEmpty(itemName) && itemName.EndsWith(" [Component]"))
                 {
-                    string baseItemName = itemName[..^" Component".Length];
+                    string baseItemName = itemName[..^" [Component]".Length];
                     
-                    // Single helper resolves aliases or exact item names
+                    // Resolve aliases and item names
                     List<int> resolved = Mappings.Mappings.ResolveItemIds(baseItemName);
                     if (resolved.Count > 0)
                     {
