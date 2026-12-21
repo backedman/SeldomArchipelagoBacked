@@ -14,6 +14,7 @@ namespace SeldomDespArchipelago.Items
     public class ArchipelagoGlobalItem : GlobalItem
     {
         private static Asset<Texture2D> indicatorTexture;
+        private static readonly HashSet<int> grantedUseStyleItemTypes = new();
 
         public override void Load()
         {
@@ -30,7 +31,7 @@ namespace SeldomDespArchipelago.Items
 
         public override void SetDefaults(Item item)
         {
-            var archipelagoSystem = ModContent.GetInstance<ArchipelagoSystem();
+            var archipelagoSystem = ModContent.GetInstance<ArchipelagoSystem>();
 
             // if item is a component with no use style, give it one to allow location sending
             if (archipelagoSystem.IsRandomizedComponentItem(item.type))
@@ -41,8 +42,31 @@ namespace SeldomDespArchipelago.Items
                     item.useTime = 60;
                     item.useAnimation = 60;
                     item.autoReuse = false;
+                    grantedUseStyleItemTypes.Add(item.type);
                 }
             }
+        }
+
+        public override bool CanUseItem(Item item, Player player)
+        {
+            if (!grantedUseStyleItemTypes.Contains(item.type))
+                return base.CanUseItem(item, player);
+
+            var archipelagoSystem = ModContent.GetInstance<ArchipelagoSystem>();
+            string locationName = archipelagoSystem.GetComponentLocationName(item.type);
+
+            if (string.IsNullOrEmpty(locationName))
+                return base.CanUseItem(item, player);
+
+            bool alreadySent =
+                archipelagoSystem.Sent(locationName) ||
+                player.GetModPlayer<ArchipelagoPlayer>().HasSentLocation(locationName);
+
+            // Once server-confirmed sent, block further component "use" actions.
+            if (alreadySent)
+                return false;
+
+            return base.CanUseItem(item, player);
         }
 
         public override bool? UseItem(Item item, Player player)
